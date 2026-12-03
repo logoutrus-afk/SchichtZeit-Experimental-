@@ -3,76 +3,232 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Test</title>
+<title>Urlaub-Vergleich – SchichtZeit</title>
 <style>
-body{font-family:Arial,sans-serif;background:#f4f4f9;text-align:center;padding:20px;margin:0}
-h1{color:#0056b3}
-.uhr{font-size:18px;padding:10px;background:#d4edda;border-radius:10px;display:inline-block;margin-bottom:20px;font-weight:bold}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;max-width:600px;margin:0 auto}
-.tag{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:8px;font-size:22px;font-weight:bold;background:#f9f9f9;border:1px solid #eee}
-.F{background:#FFD700;color:#000}
-.S{background:#FF4500;color:#fff}
-.N{background:#1E90FF;color:#fff}
-.Feiertag{border:3px solid #CD7F32}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#f4f4f9;color:#333;padding:20px;margin:0}
+h1{font-size:22px;color:#0056b3;text-align:center;margin:0 0 6px}
+.sub{text-align:center;color:#666;font-size:14px;margin-bottom:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;max-width:1400px;margin:0 auto}
+.card{background:#fff;border-radius:14px;padding:14px;box-shadow:0 4px 14px rgba(0,0,0,.08);display:flex;flex-direction:column;align-items:center}
+.card h2{font-size:15px;margin:0 0 4px;color:#0056b3;text-align:center;min-height:38px;display:flex;align-items:center;justify-content:center}
+.card .desc{font-size:12px;color:#666;text-align:center;margin-bottom:12px;min-height:48px;line-height:1.35}
+.card .pro{font-size:11px;color:#228B22;margin-top:8px;text-align:center}
+.card .con{font-size:11px;color:#b36200;text-align:center}
+
+/* базовый вид дня как в приложении */
+.day{width:130px;height:150px;border-radius:10px;border:1px solid #eee;position:relative;overflow:hidden;font-weight:900;line-height:1;box-sizing:border-box;background:#f9f9f9;color:#999}
+.day .date-num{position:absolute;top:8px;left:9px;font-size:13px;color:#555;font-weight:bold;z-index:5;line-height:1}
+.day.today{border:4px solid #0d47a1}
+.day.today .date-num{background:#0d47a1;color:#fff;padding:2px 6px;border-radius:6px;top:5px;left:5px}
+.day .shift-txt{display:none}
+
+/* split-layer с терминами (упрощённая версия твоей логики) */
+.split-layer{position:absolute;inset:0;z-index:0}
+.split-layer span{position:absolute;inset:0;display:block}
+.term-icon{position:absolute;transform:translate(-50%,-50%);font-size:26px;z-index:3;filter:drop-shadow(0 2px 3px rgba(0,0,0,.7))}
+.term-text{position:absolute;font-size:10px;font-weight:bold;color:#fff;text-shadow:0 0 3px #000,0 1px 3px #000;z-index:4;white-space:nowrap}
+
+/* ВАРИАНТ 0: проблема — зелёный день полностью закрыт терминами */
+.problem .day.krank-bg,.problem .day.urlaub-bg{background:#90EE90}
+
+/* ВАРИАНТ 1: полоса по краю */
+.v1 .day.urlaub-bg{box-shadow:inset 8px 0 0 0 #228B22}
+.v1 .day.urlaub-bg::after{content:"U";position:absolute;top:6px;right:6px;background:#228B22;color:#fff;font-size:10px;font-weight:900;padding:2px 5px;border-radius:5px;z-index:9;line-height:1}
+
+/* ВАРИАНТ 2: толстая рамка + бейдж */
+.v2 .day.urlaub-bg{border:4px solid #228B22}
+.v2 .day.urlaub-bg::after{content:"U";position:absolute;top:4px;right:4px;background:#228B22;color:#fff;font-size:11px;font-weight:900;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;z-index:9;line-height:1}
+
+/* ВАРИАНТ 3: полупрозрачный фон */
+.v3 .day.urlaub-bg::before{content:"";position:absolute;inset:0;background:rgba(144,238,144,.45);z-index:1}
+
+/* ВАРИАНТ 4: разделение ячейки (статус сверху) */
+.v4 .day.urlaub-bg{background:#f9f9f9;padding-top:26px;box-sizing:border-box}
+.v4 .day.urlaub-bg::before{content:"🏖️ URLAUB";position:absolute;top:0;left:0;right:0;height:22px;background:#228B22;color:#fff;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center;z-index:9;letter-spacing:.3px}
+.v4 .day.urlaub-bg .split-layer{top:22px}
+
+/* ВАРИАНТ 5: диагональная штриховка */
+.v5 .day.urlaub-bg::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(144,238,144,.55) 0 6px,transparent 6px 12px);z-index:1}
+
+/* ВАРИАНТ 6: комбо — рамка + цветная полоса + значок */
+.v6 .day.urlaub-bg{border:2px solid #228B22;box-shadow:inset 0 -6px 0 0 #228B22}
+.v6 .day.urlaub-bg::after{content:"🏖️";position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:16px;z-index:9;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+
+/* Также покажем день БЕЗ терминов для сравнения */
+.day.urlaub-only-bg{background:#90EE90;color:#000}
+.day.urlaub-only-bg::after{content:"🏖️";position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:22px}
+
+/* Легенда снизу */
+.legend{max-width:700px;margin:30px auto 0;background:#fff;padding:16px;border-radius:12px;font-size:13px;line-height:1.7;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.legend b{color:#0056b3}
 </style>
 </head>
 <body>
-<h1>Test</h1>
-<div class="uhr" id="uhr">laedt...</div>
-<div class="cal" id="kal"></div>
 
-<script>
-(function(){
-try {
-    var BASE = Date.UTC(2026, 9, 1);
-    var CYCLE = ['F','F','N','N','N','_','_','_','S','S','S','_','F','F','N','N','_','_','_','S','S','S','_','F','F','F','N','N','_','_','_','_','_','_','_'];
-    var START = { '1': 29, '2': 1, '3': 8, '4': 15, '5': 22 };
+<h1>Urlaub + Termine: 6 Varianten im Vergleich</h1>
+<p class="sub">Öffne diese Seite in einem Browser (am besten am Handy). Jede Karte zeigt denselben Tag mit 3 Terminen (🔔 Arzt, ⭐ Termin, ❤️ Date) und Status «Urlaub».</p>
 
-    function uhr() {
-        var d = new Date();
-        var hh = String(d.getHours()).padStart(2,'0');
-        var mm = String(d.getMinutes()).padStart(2,'0');
-        document.getElementById('uhr').textContent = hh + ':' + mm + ' Uhr - funktioniert!';
-    }
-    uhr();
-    setInterval(uhr, 30000);
+<div class="grid">
 
-    function key(date) {
-        return date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + String(date.getDate()).padStart(2,'0');
-    }
-    function shift(date, group) {
-        var si = START[String(group)];
-        if (si === undefined) return '_';
-        var du = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-        var diff = Math.round((du - BASE) / 86400000);
-        var idx = (si + diff) % CYCLE.length;
-        if (idx < 0) idx += CYCLE.length;
-        return CYCLE[idx];
-    }
+  <!-- ВАРИАНТ 0: ПРОБЛЕМА -->
+  <div class="card problem">
+    <h2>❌ So ist es JETZT (Problem)</h2>
+    <div class="desc">Drei farbige Termine überdecken den grünen Urlaub. Man erkennt nicht mehr, dass der Tag frei ist.</div>
+    <div class="day urlaub-bg today" data-demo>
+      <div class="date-num">15</div>
+      <div class="split-layer">
+        <span style="background:#FFD700;clip-path:polygon(0 0,100% 0,50% 50%)"></span>
+        <span style="background:#FF4500;clip-path:polygon(100% 0,100% 100%,50% 50%)"></span>
+        <span style="background:#1E90FF;clip-path:polygon(0 100%,100% 100%,50% 50%)"></span>
+      </div>
+      <span class="term-icon" style="left:50%;top:32%;">🔔</span>
+      <span class="term-icon" style="left:68%;top:50%;">⭐</span>
+      <span class="term-icon" style="left:50%;top:68%;">❤️</span>
+      <span class="term-text" style="bottom:3px;left:50%;transform:translateX(-50%);">Arzt</span>
+    </div>
+    <div class="con">⚠️ Grünes Feld unsichtbar</div>
+  </div>
 
-    // Zeige Oktober 2026, Gruppe 1
-    var kal = document.getElementById('kal');
-    var first = new Date(2026, 9, 1);
-    var last = new Date(2026, 10, 0);
-    var startDay = first.getDay();
-    startDay = startDay === 0 ? 6 : startDay - 1;
+  <!-- ВАРИАНТ 1 -->
+  <div class="card v1">
+    <h2>1️⃣ Полоса слева</h2>
+    <div class="desc">Узкая зелёная полоса по левому краю + бейдж «U». Фон остаётся под терминами.</div>
+    <div class="day urlaub-bg today" data-demo>
+      <div class="date-num">15</div>
+      <div class="split-layer">
+        <span style="background:#FFD700;clip-path:polygon(0 0,100% 0,50% 50%)"></span>
+        <span style="background:#FF4500;clip-path:polygon(100% 0,100% 100%,50% 50%)"></span>
+        <span style="background:#1E90FF;clip-path:polygon(0 100%,100% 100%,50% 50%)"></span>
+      </div>
+      <span class="term-icon" style="left:50%;top:32%;">🔔</span>
+      <span class="term-icon" style="left:68%;top:50%;">⭐</span>
+      <span class="term-icon" style="left:50%;top:68%;">❤️</span>
+      <span class="term-text" style="bottom:3px;left:50%;transform:translateX(-50%);">Arzt</span>
+    </div>
+    <div class="pro">✅ + Термины полностью читаемы<br>✅ + Занимает мало места<br>✅ + Легко реализовать</div>
+    <div class="con">⚠️ Менее заметно, чем полная заливка</div>
+  </div>
 
-    for (var i = 0; i < startDay; i++) {
-        var e = document.createElement('div');
-        kal.appendChild(e);
-    }
-    for (var d = 1; d <= last.getDate(); d++) {
-        var dt = new Date(2026, 9, d);
-        var s = shift(dt, '1');
-        var el = document.createElement('div');
-        el.className = 'tag ' + (s === '_' ? '' : s);
-        el.textContent = d + ' ' + (s === '_' ? '' : s);
-        kal.appendChild(el);
-    }
-} catch(err) {
-    document.body.innerHTML = '<h1 style="color:red">FEHLER: ' + err.message + '</h1>';
-}
-})();
-</script>
+  <!-- ВАРИАНТ 2 -->
+  <div class="card v2">
+    <h2>2️⃣ Рамка + значок</h2>
+    <div class="desc">Толстая зелёная рамка вокруг дня и круглый зелёный бейдж «U» в углу.</div>
+    <div class="day urlaub-bg today" data-demo>
+      <div class="date-num">15</div>
+      <div class="split-layer">
+        <span style="background:#FFD700;clip-path:polygon(0 0,100% 0,50% 50%)"></span>
+        <span style="background:#FF4500;clip-path:polygon(100% 0,100% 100%,50% 50%)"></span>
+        <span style="background:#1E90FF;clip-path:polygon(0 100%,100% 100%,50% 50%)"></span>
+      </div>
+      <span class="term-icon" style="left:50%;top:32%;">🔔</span>
+      <span class="term-icon" style="left:68%;top:50%;">⭐</span>
+      <span class="term-icon" style="left:50%;top:68%;">❤️</span>
+      <span class="term-text" style="bottom:3px;left:50%;transform:translateX(-50%);">Arzt</span>
+    </div>
+    <div class="pro">✅ + Очень заметно<br>✅ + Простая реализация<br>✅ + Работает с «Heute»</div>
+    <div class="con">⚠️ Съедает ~4px места у краёв</div>
+  </div>
+
+  <!-- ВАРИАНТ 3 -->
+  <div class="card v3">
+    <h2>3️⃣ Полупрозрачный фон</h2>
+    <div class="desc">Зелёный налёт *под* терминами. День кажется «отпускным», но термины видны.</div>
+    <div class="day urlaub-bg today" data-demo>
+      <div class="date-num">15</div>
+      <div class="split-layer">
+        <span style="background:#FFD700;clip-path:polygon(0 0,100% 0,50% 50%)"></span>
+        <span style="background:#FF4500;clip-path:polygon(100% 0,100% 100%,50% 50%)"></span>
+        <span style="background:#1E90FF;clip-path:polygon(0 100%,100% 100%,50% 50%)"></span>
+      </div>
+      <span class="term-icon" style="left:50%;top:32%;">🔔</span>
+      <span class="term-icon" style="left:68%;top:50%;">⭐</span>
+      <span class="term-icon" style="left:50%;top:68%;">❤️</span>
+      <span class="term-text" style="bottom:3px;left:50%;transform:translateX(-50%);">Arzt</span>
+    </div>
+    <div class="pro">✅ + Сохраняет «цвет дня»<br>✅ + Термины видны<br>✅ + Минимум изменений</div>
+    <div class="con">⚠️ При 4 терминах может быть грязно</div>
+  </div>
+
+  <!-- ВАРИАНТ 4 -->
+  <div class="card v4">
+    <h2>4️⃣ Разделение ячейки</h2>
+    <div class="desc">Сверху — плашка «🏖️ URLAUB», ниже — обычные термины. Как в Apple Calendar.</div>
+    <div class="day urlaub-bg today" data-demo>
+      <div class="date-num">15</div>
+      <div class="split-layer">
+        <span style="background:#FFD700;clip-path:polygon(0 0,100% 0,50% 50%)"></span>
+        <span style="background:#FF4500;clip-path:polygon(100% 0,100% 100%,50% 50%)"></span>
+        <span style="background:#1E90FF;clip-path:polygon(0 100%,100% 100%,50% 50%)"></span>
+      </div>
+      <span class="term-icon" style="left:50%;top:40%;">🔔</span>
+      <span class="term-icon" style="left:68%;top:55%;">⭐</span>
+      <span class="term-icon" style="left:50%;top:72%;">❤️</span>
+      <span class="term-text" style="bottom:3px;left:50%;transform:translateX(-50%);">Arzt</span>
+    </div>
+    <div class="pro">✅ + Самый чистый вид<br>✅ + Сразу ясно что это отпуск<br>✅ + Стандарт в iCal/Apple</div>
+    <div class="con">⚠️ Нужно перестроить вёрстку ячейки</div>
+  </div>
+
+  <!-- ВАРИАНТ 5 -->
+  <div class="card v5">
+    <h2>5️⃣ Диагональная штриховка</h2>
+    <div class="desc">Зелёные диагональные полосы *под* терминами. Как «Out of Office» в Odoo.</div>
+    <div class="day urlaub-bg today" data-demo>
+      <div class="date-num">15</div>
+      <div class="split-layer">
+        <span style="background:#FFD700;clip-path:polygon(0 0,100% 0,50% 50%)"></span>
+        <span style="background:#FF4500;clip-path:polygon(100% 0,100% 100%,50% 50%)"></span>
+        <span style="background:#1E90FF;clip-path:polygon(0 100%,100% 100%,50% 50%)"></span>
+      </div>
+      <span class="term-icon" style="left:50%;top:32%;">🔔</span>
+      <span class="term-icon" style="left:68%;top:50%;">⭐</span>
+      <span class="term-icon" style="left:50%;top:68%;">❤️</span>
+      <span class="term-text" style="bottom:3px;left:50%;transform:translateX(-50%);">Arzt</span>
+    </div>
+    <div class="pro">✅ + Однозначно «особый статус»<br>✅ + Термины читаемы<br>✅ + Не мешает цветам</div>
+    <div class="con">⚠️ Может выглядеть пёстро</div>
+  </div>
+
+  <!-- ВАРИАНТ 6: КОМБО -->
+  <div class="card v6">
+    <h2>6️⃣ Комбо: рамка + полоса + значок</h2>
+    <div class="desc">Двойное кодирование: зелёная рамка, зелёная полоса снизу и 🏖️ в центре. Не пропустишь.</div>
+    <div class="day urlaub-bg today" data-demo>
+      <div class="date-num">15</div>
+      <div class="split-layer">
+        <span style="background:#FFD700;clip-path:polygon(0 0,100% 0,50% 50%)"></span>
+        <span style="background:#FF4500;clip-path:polygon(100% 0,100% 100%,50% 50%)"></span>
+        <span style="background:#1E90FF;clip-path:polygon(0 100%,100% 100%,50% 50%)"></span>
+      </div>
+      <span class="term-icon" style="left:50%;top:32%;">🔔</span>
+      <span class="term-icon" style="left:68%;top:50%;">⭐</span>
+      <span class="term-icon" style="left:50%;top:62%;">❤️</span>
+      <span class="term-text" style="bottom:3px;left:50%;transform:translateX(-50%);">Arzt</span>
+    </div>
+    <div class="pro">✅ + Максимально заметно<br>✅ + Термины видны<br>✅ + Значок 🏖️ однозначен</div>
+    <div class="con">⚠️ Чуть перегружено</div>
+  </div>
+
+  <!-- Для сравнения: чистый день отпуска без терминов -->
+  <div class="card">
+    <h2>ℹ️ Для сравнения</h2>
+    <div class="desc">Как выглядит день «Urlaub» БЕЗ терминов — то, что ты видишь сейчас и хочешь сохранить ощущение.</div>
+    <div class="day urlaub-only-bg today" data-demo>
+      <div class="date-num">15</div>
+    </div>
+    <div class="pro">Это твой «эталон» зелёного дня</div>
+  </div>
+
+</div>
+
+<div class="legend">
+<b>Как выбрать:</b><br>
+• <b>Быстро и надёжно</b> → Вариант <b>1</b> (полоса) или <b>2</b> (рамка). Минимум правок в коде.<br>
+• <b>Самый «календарный» вид</b> → Вариант <b>4</b> (как Apple Calendar). Больше работы, но идеально.<br>
+• <b>Максимальная заметность</b> → Вариант <b>6</b> (комбо).<br>
+• <b>Лёгкий, ненавязчивый</b> → Вариант <b>3</b> или <b>5</b>.<br><br>
+<b>Совет:</b> Вариант <b>2 + значок «U»</b> я бы выбрал для SchichtZeit — он хорошо сочетается с «сегодня» (тоже рамка) и не ломает отрисовку терминов. Если хочешь — могу встроить его в твой код прямо сейчас.
+</div>
+
 </body>
 </html>
